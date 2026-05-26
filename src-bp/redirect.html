@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>重定向测试 - Burp Suite 练习</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .card { background: #fff; border-radius: 12px; padding: 36px 40px; width: 520px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .card h2 { color: #1a1a2e; margin-bottom: 4px; }
+        .card p { color: #999; font-size: 13px; margin-bottom: 20px; }
+        .section { margin-bottom: 18px; padding: 16px; background: #f8f9fa; border-radius: 8px; }
+        .section h4 { color: #1a1a2e; margin-bottom: 8px; font-size: 14px; }
+        .btn { display: inline-block; padding: 8px 20px; background: #1a1a2e; color: #fff; text-decoration: none; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; margin: 4px; transition: opacity 0.2s; }
+        .btn:hover { opacity: 0.85; }
+        .codes { display: flex; flex-wrap: wrap; gap: 6px; }
+        .codes .btn { background: #e8ecf1; color: #333; }
+        .codes .btn:hover { background: #1a1a2e; color: #fff; }
+        .back { display: block; margin-top: 16px; color: #1a1a2e; text-decoration: none; font-size: 13px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>重定向测试</h2>
+        <p>观察不同 HTTP 状态码的重定向行为，注意 Burp Suite 中的 301/302 响应</p>
+
+        <div class="section">
+            <h4>重定向类型</h4>
+            <a href="/redirect?type=301" class="btn">301 永久重定向</a>
+            <a href="/redirect?type=302" class="btn">302 临时重定向</a>
+            <a href="/redirect?type=303" class="btn">303 See Other</a>
+            <a href="/redirect?type=307" class="btn">307 临时重定向</a>
+            <a href="/redirect?type=308" class="btn">308 永久重定向</a>
+        </div>
+
+        <div class="section">
+            <h4>重定向目标</h4>
+            <a href="/redirect?type=302&target=/" class="btn">重定向到首页</a>
+            <a href="/redirect?type=302&target=/login.html" class="btn">重定向到登录页</a>
+            <a href="/redirect?type=302&target=/search.html" class="btn">重定向到搜索页</a>
+            <a href="/redirect?type=302&target=https://www.baidu.com" class="btn">重定向到百度</a>
+        </div>
+
+        <div class="section">
+            <h4>状态码速查</h4>
+            <div class="codes">
+                <span class="btn">301: 永久移动</span>
+                <span class="btn">302: 临时移动</span>
+                <span class="btn">303: 查看其他位置</span>
+                <span class="btn">307: 临时重定向(保持方法)</span>
+                <span class="btn">308: 永久重定向(保持方法)</span>
+            </div>
+        </div>
+        <a href="/index.html" class="back">← 返回首页</a>
+    </div>
+</body>
+</html>

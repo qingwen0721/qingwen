@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>XSS 测试 - Burp Suite 练习</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .card { background: #fff; border-radius: 12px; padding: 36px 40px; width: 600px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .card h2 { color: #1a1a2e; margin-bottom: 4px; }
+        .card p { color: #999; font-size: 13px; margin-bottom: 20px; }
+        .alert { padding: 10px 14px; background: #fff3cd; border: 1px solid #ffca2c; border-radius: 6px; font-size: 12px; color: #856404; margin-bottom: 16px; }
+        .section { margin-bottom: 18px; padding: 16px; background: #f8f9fa; border-radius: 8px; }
+        .section h4 { color: #1a1a2e; margin-bottom: 8px; font-size: 14px; }
+        .form-group { margin-bottom: 10px; }
+        .form-group label { display: block; font-size: 13px; color: #666; margin-bottom: 4px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+        .form-group textarea { resize: vertical; min-height: 70px; font-family: monospace; }
+        .btn { padding: 8px 20px; background: #dc3545; color: #fff; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; margin: 4px 4px 4px 0; }
+        .btn:hover { opacity: 0.85; }
+        .btn-green { background: #28a745; }
+        .result { margin-top: 12px; padding: 12px; background: #1a1a2e; border-radius: 6px; font-size: 13px; color: #fff; }
+        .result pre { white-space: pre-wrap; word-break: break-all; }
+        .xss-output { padding: 10px; border: 1px dashed #999; border-radius: 6px; min-height: 40px; background: #fff; margin-top: 8px; }
+        .back { display: block; margin-top: 16px; color: #1a1a2e; text-decoration: none; font-size: 13px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>XSS 漏洞模拟</h2>
+        <p>仅供学习参考！体验反射型和存储型 XSS 的基本原理</p>
+        <div class="alert">
+            <strong>警告：</strong> 此页面仅用于本地学习 Burp Suite 抓包和渗透测试基础。请勿用于任何非法用途。
+        </div>
+
+        <!-- 反射型 XSS -->
+        <div class="section">
+            <h4>反射型 XSS（Reflected XSS）</h4>
+            <p style="font-size:12px;color:#888;margin-bottom:8px">输入内容直接回显在页面上，未经过滤。尝试输入: &lt;script&gt;alert('XSS')&lt;/script&gt;</p>
+            <div class="form-group">
+                <label>输入你的名字（GET 请求）</label>
+                <input type="text" id="xss-input" placeholder="输入测试内容...">
+            </div>
+            <button class="btn" onclick="reflectedXSS()">提交（反射型XSS）</button>
+            <div class="xss-output" id="reflected-output">等待输入...</div>
+        </div>
+
+        <!-- 存储型 XSS 模拟 -->
+        <div class="section">
+            <h4>存储型 XSS 模拟（Stored XSS）</h4>
+            <p style="font-size:12px;color:#888;margin-bottom:8px">内容"存储"在服务端并展示给所有访问者（模拟场景）</p>
+            <div class="form-group">
+                <label>昵称</label>
+                <input type="text" id="stored-nickname" placeholder="昵称">
+            </div>
+            <div class="form-group">
+                <label>留言内容</label>
+                <textarea id="stored-content" placeholder="尝试输入 XSS payload..."></textarea>
+            </div>
+            <button class="btn btn-green" onclick="storedXSS()">提交留言（存储型XSS模拟）</button>
+            <div class="xss-output" id="stored-output">
+                <em>暂无留言</em>
+            </div>
+            <button class="btn" style="margin-top:8px;background:#6c757d;" onclick="loadStored()">刷新留言列表</button>
+        </div>
+
+        <div class="result" id="result" style="display:none;">
+            <pre id="result-content"></pre>
+        </div>
+        <a href="/index.html" class="back">← 返回首页</a>
+    </div>
+
+    <script>
+        function reflectedXSS() {
+            var input = document.getElementById('xss-input').value;
+            var params = new URLSearchParams({name: input});
+            fetch('/xss/reflect?' + params.toString())
+            .then(r => r.json())
+            .then(d => {
+                document.getElementById('reflected-output').innerHTML = d.output;
+            });
+        }
+
+        function storedXSS() {
+            var nickname = document.getElementById('stored-nickname').value || '匿名';
+            var content = document.getElementById('stored-content').value;
+            if (!content) { alert('请输入内容'); return; }
+            fetch('/xss/store', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: 'nickname=' + encodeURIComponent(nickname) + '&content=' + encodeURIComponent(content)
+            })
+            .then(r => r.json())
+            .then(d => {
+                loadStored();
+            });
+        }
+
+        function loadStored() {
+            fetch('/xss/messages')
+            .then(r => r.json())
+            .then(d => {
+                if (d.messages && d.messages.length > 0) {
+                    var html = '';
+                    d.messages.forEach(function(m) {
+                        html += '<div style="margin:4px 0;padding:6px;background:#f0f0f0;border-radius:4px">';
+                        html += '<strong>' + m.nickname + ':</strong> ' + m.content;
+                        html += '</div>';
+                    });
+                    document.getElementById('stored-output').innerHTML = html;
+                } else {
+                    document.getElementById('stored-output').innerHTML = '<em>暂无留言</em>';
+                }
+            });
+        }
+
+        // 检查 URL 中是否有 name 参数（反射型 XSS 演示）
+        var urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('name')) {
+            document.getElementById('reflected-output').innerHTML = 'Hello, ' + urlParams.get('name') + '!';
+            document.getElementById('xss-input').value = urlParams.get('name');
+        }
+
+        loadStored();
+    </script>
+</body>
+</html>

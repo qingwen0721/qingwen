@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>API 测试 - Burp Suite 练习</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .card { background: #fff; border-radius: 12px; padding: 36px 40px; width: 640px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .card h2 { color: #1a1a2e; margin-bottom: 4px; }
+        .card p { color: #999; font-size: 13px; margin-bottom: 20px; }
+        .section { margin-bottom: 18px; padding: 16px; background: #f8f9fa; border-radius: 8px; }
+        .section h4 { color: #1a1a2e; margin-bottom: 8px; font-size: 14px; }
+        .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+        .btn { padding: 8px 20px; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; transition: all 0.2s; color: #fff; }
+        .btn-get { background: #28a745; }
+        .btn-post { background: #007bff; }
+        .btn-put { background: #ffc107; color: #333; }
+        .btn-delete { background: #dc3545; }
+        .btn:hover { opacity: 0.85; }
+        .result { margin-top: 16px; padding: 12px; background: #1a1a2e; border-radius: 6px; font-size: 12px; color: #a0ffa0; max-height: 300px; overflow-y: auto; }
+        .result pre { white-space: pre-wrap; word-break: break-all; }
+        .back { display: block; margin-top: 16px; color: #1a1a2e; text-decoration: none; font-size: 13px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>REST API 测试</h2>
+        <p>模拟 RESTful API 的各种 HTTP 方法，打开 Burp Suite 观察每种方法的请求差异</p>
+
+        <div class="section">
+            <h4>用户资源 /api/users</h4>
+            <div class="btns">
+                <button class="btn btn-get" onclick="apiCall('GET', '/api/users')">GET 获取用户列表</button>
+                <button class="btn btn-post" onclick="apiCall('POST', '/api/users', {name:'testuser',email:'test@example.com'})">POST 创建用户</button>
+                <button class="btn btn-get" onclick="apiCall('GET', '/api/users/1')">GET 获取用户#1</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <h4>文章资源 /api/articles</h4>
+            <div class="btns">
+                <button class="btn btn-get" onclick="apiCall('GET', '/api/articles')">GET 文章列表</button>
+                <button class="btn btn-post" onclick="apiCall('POST', '/api/articles', {title:'测试文章',content:'这是内容'})">POST 创建文章</button>
+                <button class="btn btn-put" onclick="apiCall('PUT', '/api/articles/1', {title:'更新标题'})">PUT 更新文章</button>
+                <button class="btn btn-delete" onclick="apiCall('DELETE', '/api/articles/1')">DELETE 删除文章</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <h4>JSON 与 XML 测试</h4>
+            <div class="btns">
+                <button class="btn btn-post" onclick="postJSON()">POST JSON 数据</button>
+                <button class="btn btn-post" style="background:#6c757d;" onclick="postXML()">POST XML 数据</button>
+            </div>
+        </div>
+
+        <div class="result" id="result">
+            <pre>点击上方按钮发送 API 请求，结果将显示在这里。同时观察 Burp Suite 的 HTTP History。</pre>
+        </div>
+        <a href="/index.html" class="back">← 返回首页</a>
+    </div>
+
+    <script>
+        function apiCall(method, url, body) {
+            var options = { method: method, headers: {} };
+            if (body && method !== 'GET') {
+                options.headers['Content-Type'] = 'application/json';
+                options.body = JSON.stringify(body);
+            }
+            fetch(url, options)
+            .then(r => r.json())
+            .then(d => showResult(method, url, d))
+            .catch(e => showResult(method, url, {error: e.message}));
+        }
+
+        function postJSON() {
+            var data = {user: 'test', action: 'json_test', nested: {key: 'value', arr: [1,2,3]}};
+            fetch('/api/data', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            })
+            .then(r => r.json())
+            .then(d => showResult('POST(JSON)', '/api/data', d));
+        }
+
+        function postXML() {
+            var xml = '<?xml version="1.0"?><data><user>test</user><action>xml_test</action></data>';
+            fetch('/api/data', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/xml'},
+                body: xml
+            })
+            .then(r => r.json())
+            .then(d => showResult('POST(XML)', '/api/data', d));
+        }
+
+        function showResult(method, url, data) {
+            document.getElementById('result').innerHTML = '<pre>' +
+                '[' + method + '] ' + url + '\n\n' +
+                JSON.stringify(data, null, 2) +
+                '</pre>';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>Cookie 测试 - Burp Suite 练习</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .card { background: #fff; border-radius: 12px; padding: 36px 40px; width: 560px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .card h2 { color: #1a1a2e; margin-bottom: 4px; }
+        .card p { color: #999; font-size: 13px; margin-bottom: 20px; }
+        .section { margin-bottom: 18px; padding: 16px; background: #f8f9fa; border-radius: 8px; }
+        .section h4 { color: #1a1a2e; margin-bottom: 8px; font-size: 14px; }
+        .form-group { margin-bottom: 10px; }
+        .form-group label { display: block; font-size: 13px; color: #666; margin-bottom: 4px; }
+        .form-group input { width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+        .row { display: flex; gap: 10px; }
+        .row .form-group { flex: 1; }
+        .btn { padding: 8px 20px; background: #1a1a2e; color: #fff; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; margin: 4px 4px 4px 0; transition: opacity 0.2s; }
+        .btn:hover { opacity: 0.85; }
+        .btn-outline { background: transparent; color: #1a1a2e; border: 1px solid #1a1a2e; }
+        .btn-outline:hover { background: #1a1a2e; color: #fff; }
+        .result { margin-top: 16px; padding: 12px; background: #1a1a2e; border-radius: 6px; font-size: 12px; color: #a0ffa0; max-height: 250px; overflow-y: auto; }
+        .result pre { white-space: pre-wrap; word-break: break-all; }
+        .back { display: block; margin-top: 16px; color: #1a1a2e; text-decoration: none; font-size: 13px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Cookie 设置与读取测试</h2>
+        <p>通过服务端 Set-Cookie 响应头设置 Cookie，观察 Burp Suite 中的 Cookie 传递</p>
+
+        <div class="section">
+            <h4>服务端设置 Cookie</h4>
+            <div class="row">
+                <div class="form-group">
+                    <label>Cookie 名称</label>
+                    <input type="text" id="cookie-name" placeholder="sessionId" value="sessionId">
+                </div>
+                <div class="form-group">
+                    <label>Cookie 值</label>
+                    <input type="text" id="cookie-value" placeholder="abc123" value="abc123xyz">
+                </div>
+            </div>
+            <button class="btn" onclick="setServerCookie()">服务端设置 Cookie</button>
+            <button class="btn btn-outline" onclick="setServerCookieSecure()">设置 Secure Cookie</button>
+            <button class="btn btn-outline" onclick="setServerCookieHttpOnly()">设置 HttpOnly Cookie</button>
+        </div>
+
+        <div class="section">
+            <h4>读取 Cookie</h4>
+            <button class="btn" onclick="readServerCookie()">服务端读取 Cookie</button>
+            <button class="btn btn-outline" onclick="readClientCookie()">客户端读取 Cookie</button>
+            <button class="btn btn-outline" onclick="clearAllCookies()">清除所有 Cookie</button>
+        </div>
+
+        <div class="result" id="result">
+            <pre>点击上方按钮操作 Cookie，结果将显示在这里</pre>
+        </div>
+        <a href="/index.html" class="back">← 返回首页</a>
+    </div>
+
+    <script>
+        function setServerCookie() {
+            var name = document.getElementById('cookie-name').value || 'testCookie';
+            var value = document.getElementById('cookie-value').value || 'testValue';
+            fetch('/api/cookie/set?name=' + encodeURIComponent(name) + '&value=' + encodeURIComponent(value))
+            .then(r => r.json())
+            .then(d => showResult(d));
+        }
+
+        function setServerCookieSecure() {
+            var name = document.getElementById('cookie-name').value || 'secureCookie';
+            var value = document.getElementById('cookie-value').value || 'secureValue';
+            fetch('/api/cookie/set?name=' + encodeURIComponent(name) + '&value=' + encodeURIComponent(value) + '&secure=1&httponly=0')
+            .then(r => r.json())
+            .then(d => showResult(d));
+        }
+
+        function setServerCookieHttpOnly() {
+            var name = document.getElementById('cookie-name').value || 'httpOnlyCookie';
+            var value = document.getElementById('cookie-value').value || 'httpOnlyValue';
+            fetch('/api/cookie/set?name=' + encodeURIComponent(name) + '&value=' + encodeURIComponent(value) + '&secure=0&httponly=1')
+            .then(r => r.json())
+            .then(d => showResult(d));
+        }
+
+        function readServerCookie() {
+            fetch('/api/cookie/read')
+            .then(r => r.json())
+            .then(d => showResult(d));
+        }
+
+        function readClientCookie() {
+            var cookies = document.cookie || '(无 Cookie)';
+            showResult({source: 'client', cookies: cookies});
+        }
+
+        function clearAllCookies() {
+            fetch('/api/cookie/clear')
+            .then(r => r.json())
+            .then(d => {
+                document.cookie.split(";").forEach(function(c) {
+                    document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/");
+                });
+                showResult(d);
+            });
+        }
+
+        function showResult(data) {
+            document.getElementById('result').innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+        }
+    </script>
+</body>
+</html>

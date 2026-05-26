@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录页 - Burp Suite 练习</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .login-card { background: #fff; border-radius: 12px; padding: 36px 40px; width: 400px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .login-card h2 { text-align: center; color: #1a1a2e; margin-bottom: 8px; }
+        .login-card p { text-align: center; color: #999; font-size: 13px; margin-bottom: 24px; }
+        .tabs { display: flex; margin-bottom: 20px; border-bottom: 2px solid #e8ecf1; }
+        .tabs button { flex: 1; padding: 10px; background: none; border: none; cursor: pointer; font-size: 14px; color: #999; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+        .tabs button.active { color: #1a1a2e; border-bottom-color: #1a1a2e; font-weight: 600; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 13px; color: #666; margin-bottom: 4px; }
+        .form-group input { width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; transition: border 0.2s; }
+        .form-group input:focus { outline: none; border-color: #1a1a2e; box-shadow: 0 0 0 2px rgba(26,26,46,0.1); }
+        .btn { width: 100%; padding: 11px; background: #1a1a2e; color: #fff; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; transition: background 0.2s; }
+        .btn:hover { background: #2d2d4e; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-left: 6px; }
+        .badge-get { background: #d4edda; color: #155724; }
+        .badge-post { background: #cce5ff; color: #004085; }
+        .result { margin-top: 16px; padding: 12px; background: #f8f9fa; border-radius: 6px; font-size: 13px; color: #555; }
+        .back { display: block; text-align: center; margin-top: 16px; color: #1a1a2e; text-decoration: none; font-size: 13px; }
+        .back:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <h2>模拟登录 <span id="method-badge" class="badge badge-post">POST</span></h2>
+        <p>提示：尝试使用 <strong>admin / admin123</strong> 登录</p>
+        <div class="tabs">
+            <button id="tab-post" class="active" onclick="switchTab('POST')">POST 方式</button>
+            <button id="tab-get" onclick="switchTab('GET')">GET 方式</button>
+        </div>
+        <form id="login-form" action="/login" method="POST">
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" name="username" placeholder="请输入用户名" required>
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" name="password" placeholder="请输入密码" required>
+            </div>
+            <input type="hidden" name="login_type" value="post">
+            <button type="submit" class="btn">登 录</button>
+        </form>
+        <div class="result" id="login-result" style="display:none;"></div>
+        <a href="/index.html" class="back">← 返回首页</a>
+    </div>
+
+    <script>
+        function switchTab(method) {
+            var form = document.getElementById('login-form');
+            var badge = document.getElementById('method-badge');
+            var tabPost = document.getElementById('tab-post');
+            var tabGet = document.getElementById('tab-get');
+
+            if (method === 'GET') {
+                form.method = 'GET';
+                form.action = '/login';
+                badge.textContent = 'GET';
+                badge.className = 'badge badge-get';
+                tabPost.className = '';
+                tabGet.className = 'active';
+            } else {
+                form.method = 'POST';
+                form.action = '/login';
+                badge.textContent = 'POST';
+                badge.className = 'badge badge-post';
+                tabPost.className = 'active';
+                tabGet.className = '';
+            }
+        }
+
+        // 拦截表单提交，用 AJAX 显示结果
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            var form = this;
+            var data = new FormData(form);
+            var params = new URLSearchParams(data);
+            var url = form.action;
+
+            if (form.method.toUpperCase() === 'GET') {
+                fetch(url + '?' + params.toString(), { method: 'GET' })
+                    .then(r => r.json())
+                    .then(d => showResult(d));
+            } else {
+                fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params.toString()
+                })
+                .then(r => r.json())
+                .then(d => showResult(d));
+            }
+        });
+
+        function showResult(data) {
+            var el = document.getElementById('login-result');
+            el.style.display = 'block';
+            var color = data.success ? '#155724' : '#721c24';
+            el.style.background = data.success ? '#d4edda' : '#f8d7da';
+            el.style.color = color;
+            el.innerHTML = '<strong>' + data.message + '</strong>';
+            if (data.user) {
+                el.innerHTML += '<br>用户: ' + data.user;
+            }
+            if (data.method) {
+                el.innerHTML += '<br>请求方法: ' + data.method;
+            }
+        }
+    </script>
+</body>
+</html>

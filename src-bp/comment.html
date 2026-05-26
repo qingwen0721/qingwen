@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>评论页 - Burp Suite 练习</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .card { background: #fff; border-radius: 12px; padding: 36px 40px; width: 520px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .card h2 { color: #1a1a2e; margin-bottom: 4px; }
+        .card p { color: #999; font-size: 13px; margin-bottom: 20px; }
+        .badge-post { display: inline-block; padding: 2px 10px; background: #cce5ff; color: #004085; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 13px; color: #666; margin-bottom: 4px; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #1a1a2e; }
+        .form-group textarea { resize: vertical; min-height: 100px; }
+        .row { display: flex; gap: 10px; }
+        .row .form-group { flex: 1; }
+        .btn { width: 100%; padding: 11px; background: #1a1a2e; color: #fff; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; }
+        .btn:hover { background: #2d2d4e; }
+        .result { margin-top: 16px; padding: 12px; background: #f8f9fa; border-radius: 6px; font-size: 13px; display: none; }
+        .comments { margin-top: 20px; }
+        .comments h4 { color: #1a1a2e; margin-bottom: 10px; font-size: 14px; }
+        .comment-item { padding: 10px 14px; background: #f8f9fa; border-radius: 6px; margin-bottom: 8px; font-size: 13px; }
+        .comment-item strong { color: #1a1a2e; }
+        .comment-item small { color: #999; float: right; }
+        .back { display: block; margin-top: 16px; color: #1a1a2e; text-decoration: none; font-size: 13px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>评论留言 <span class="badge-post">POST</span></h2>
+        <p>表单数据通过 POST Body 提交（application/x-www-form-urlencoded）</p>
+        <form id="comment-form" action="/comment" method="POST">
+            <div class="row">
+                <div class="form-group">
+                    <label>昵称</label>
+                    <input type="text" name="nickname" placeholder="你的昵称" required>
+                </div>
+                <div class="form-group">
+                    <label>邮箱</label>
+                    <input type="email" name="email" placeholder="可选">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>评分</label>
+                <select name="rating">
+                    <option value="5">★★★★★ (5分)</option>
+                    <option value="4">★★★★☆ (4分)</option>
+                    <option value="3">★★★☆☆ (3分)</option>
+                    <option value="2">★★☆☆☆ (2分)</option>
+                    <option value="1">★☆☆☆☆ (1分)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>评论内容</label>
+                <textarea name="content" placeholder="写点什么..." required></textarea>
+            </div>
+            <button type="submit" class="btn">提交评论</button>
+        </form>
+        <div class="result" id="result"></div>
+        <div class="comments" id="comments"></div>
+        <a href="/index.html" class="back">← 返回首页</a>
+    </div>
+
+    <script>
+        // 从 Cookie 读取已有评论
+        function loadComments() {
+            fetch('/api/comments')
+            .then(r => r.json())
+            .then(data => {
+                if (data.comments && data.comments.length > 0) {
+                    var html = '<h4>已有评论 (' + data.comments.length + ')</h4>';
+                    data.comments.forEach(function(c) {
+                        html += '<div class="comment-item"><strong>' + c.nickname + '</strong> ';
+                        html += '<small>' + c.time + '</small>';
+                        html += '<br>' + c.content + ' (评分: ' + c.rating + ')</div>';
+                    });
+                    document.getElementById('comments').innerHTML = html;
+                }
+            });
+        }
+
+        document.getElementById('comment-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            var params = new URLSearchParams(new FormData(this));
+            fetch('/comment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: params.toString()
+            })
+            .then(r => r.json())
+            .then(data => {
+                var el = document.getElementById('result');
+                el.style.display = 'block';
+                el.innerHTML = '<strong>' + data.message + '</strong><br>昵称: ' + data.nickname + '<br>内容: ' + data.content;
+                setTimeout(loadComments, 500);
+            });
+        });
+
+        loadComments();
+    </script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>搜索页 - Burp Suite 练习</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .card { background: #fff; border-radius: 12px; padding: 36px 40px; width: 500px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .card h2 { color: #1a1a2e; margin-bottom: 8px; }
+        .card p { color: #999; font-size: 13px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 13px; color: #666; margin-bottom: 4px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #1a1a2e; }
+        .row { display: flex; gap: 10px; }
+        .row .form-group { flex: 1; }
+        .btn { padding: 11px 32px; background: #1a1a2e; color: #fff; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; }
+        .btn:hover { background: #2d2d4e; }
+        .badge-get { display: inline-block; padding: 2px 10px; background: #d4edda; color: #155724; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .result { margin-top: 16px; padding: 12px; background: #f8f9fa; border-radius: 6px; font-size: 13px; }
+        .result pre { white-space: pre-wrap; word-break: break-all; }
+        .back { display: block; margin-top: 16px; color: #1a1a2e; text-decoration: none; font-size: 13px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>搜索 <span class="badge-get">GET</span></h2>
+        <p>搜索参数通过 URL Query String 传递，观察 Burp Suite 中 URL 的查询参数</p>
+        <form id="search-form" action="/search" method="GET">
+            <div class="form-group">
+                <label>搜索关键词</label>
+                <input type="text" name="q" placeholder="输入搜索内容..." required>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>分类</label>
+                    <select name="category">
+                        <option value="all">全部</option>
+                        <option value="news">新闻</option>
+                        <option value="article">文章</option>
+                        <option value="video">视频</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>排序</label>
+                    <select name="sort">
+                        <option value="relevance">相关度</option>
+                        <option value="date">日期</option>
+                        <option value="views">浏览量</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>每页数量</label>
+                <input type="number" name="page_size" value="10" min="1" max="100">
+            </div>
+            <button type="submit" class="btn">搜索</button>
+        </form>
+        <div class="result" id="result" style="display:none;"></div>
+        <a href="/index.html" class="back">← 返回首页</a>
+    </div>
+
+    <script>
+        document.getElementById('search-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            var params = new URLSearchParams(new FormData(this));
+            var url = '/search?' + params.toString();
+            document.getElementById('result').style.display = 'block';
+            document.getElementById('result').innerHTML = '<strong>请求 URL:</strong><br><pre>' + url + '</pre><em>请在 Burp Suite 中查看完整的 GET 请求</em>';
+            window.location.href = url;
+        });
+    </script>
+</body>
+</html>

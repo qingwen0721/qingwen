@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>文件上传 - Burp Suite 练习</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .card { background: #fff; border-radius: 12px; padding: 36px 40px; width: 520px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .card h2 { color: #1a1a2e; margin-bottom: 4px; }
+        .card p { color: #999; font-size: 13px; margin-bottom: 20px; }
+        .badge-post { display: inline-block; padding: 2px 10px; background: #cce5ff; color: #004085; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 13px; color: #666; margin-bottom: 4px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+        .form-group input[type="file"] { padding: 8px; background: #f8f9fa; }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .btn { width: 100%; padding: 11px; background: #1a1a2e; color: #fff; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; }
+        .btn:hover { background: #2d2d4e; }
+        .result { margin-top: 16px; padding: 12px; background: #f8f9fa; border-radius: 6px; font-size: 13px; display: none; }
+        .uploads { margin-top: 20px; }
+        .uploads h4 { color: #1a1a2e; margin-bottom: 10px; font-size: 14px; }
+        .upload-item { padding: 10px 14px; background: #f8f9fa; border-radius: 6px; margin-bottom: 8px; font-size: 13px; }
+        .upload-item strong { color: #1a1a2e; }
+        .upload-item small { color: #999; float: right; }
+        .back { display: block; margin-top: 16px; color: #1a1a2e; text-decoration: none; font-size: 13px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>文件上传 <span class="badge-post">POST (multipart/form-data)</span></h2>
+        <p>multipart/form-data 格式，包含文件二进制数据，观察 Burp Suite 中的请求体结构</p>
+        <form id="upload-form" action="/upload" method="POST" enctype="multipart/form-data">
+            <div class="form-group">
+                <label>选择文件</label>
+                <input type="file" name="file" required>
+            </div>
+            <div class="form-group">
+                <label>文件描述</label>
+                <textarea name="description" placeholder="可选描述"></textarea>
+            </div>
+            <div class="form-group">
+                <label>上传者</label>
+                <input type="text" name="uploader" placeholder="你的名字">
+            </div>
+            <button type="submit" class="btn">上传文件</button>
+        </form>
+        <div class="result" id="result"></div>
+        <div class="uploads" id="uploads"></div>
+        <a href="/index.html" class="back">← 返回首页</a>
+    </div>
+
+    <script>
+        function loadUploads() {
+            fetch('/api/uploads')
+            .then(r => r.json())
+            .then(data => {
+                if (data.uploads && data.uploads.length > 0) {
+                    var html = '<h4>已上传文件 (' + data.uploads.length + ')</h4>';
+                    data.uploads.slice(-5).forEach(function(u) {
+                        html += '<div class="upload-item"><strong>' + u.filename + '</strong> ';
+                        html += '<small>' + u.time + '</small>';
+                        html += '<br>大小: ' + u.size + ' | 上传者: ' + u.uploader;
+                        if (u.description) html += '<br>描述: ' + u.description;
+                        html += '</div>';
+                    });
+                    document.getElementById('uploads').innerHTML = html;
+                }
+            });
+        }
+
+        document.getElementById('upload-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            var formData = new FormData(this);
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(r => r.json())
+            .then(data => {
+                var el = document.getElementById('result');
+                el.style.display = 'block';
+                if (data.success) {
+                    el.innerHTML = '<strong>上传成功</strong><br>文件名: ' + data.filename + '<br>大小: ' + data.size + '<br>路径: ' + data.path;
+                } else {
+                    el.innerHTML = '<strong>上传失败:</strong> ' + data.message;
+                }
+                setTimeout(loadUploads, 500);
+            });
+        });
+
+        loadUploads();
+    </script>
+</body>
+</html>
