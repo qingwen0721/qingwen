@@ -582,7 +582,7 @@ class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 def main():
     host = "127.0.0.1"
-    port = 8080
+    port = 8081
 
     print_banner(host, port)
 

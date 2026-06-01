@@ -2,7 +2,7 @@
 chcp 65001 >nul
 title Burp Suite Practice Platform
 
-cd /d "D:\ad"
+cd /d "D:\ad\src-bp"
 
 echo.
 echo ============================================
@@ -20,12 +20,12 @@ if %errorlevel% neq 0 (
 )
 
 echo [INFO] Python detected
-echo [INFO] Server will bind to http://127.0.0.1:8080
+echo [INFO] Server will bind to http://127.0.0.1:8081
 echo [INFO] Please configure Burp Suite proxy to start capturing packets
 echo.
 
 REM Delay 2 seconds then open browser
-start "" cmd /c "timeout /t 2 /nobreak >nul && start http://127.0.0.1:8080/index.html"
+start "" cmd /c "timeout /t 2 /nobreak >nul && start http://127.0.0.1:8081/index.html"
 
 REM Start Python server
 python server.py
